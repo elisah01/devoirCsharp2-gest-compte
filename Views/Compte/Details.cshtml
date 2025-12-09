@@ -1,0 +1,141 @@
+@model DevoirN2.Models.ViewModels.CompteDetailsViewModel
+
+@{
+    ViewData["Title"] = "Détails du compte";
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-wallet2"></i> Détails du compte</h2>
+        <a asp-action="Index" class="btn btn-outline-secondary">← Retour</a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card mb-4 shadow-sm">
+                <div class="card-header bg-white font-weight-bold">
+                    Informations du compte
+                </div>
+                <div class="card-body">
+                    <h1 class="text-primary display-6 mb-3">@Model.Compte.Solde.ToString("N0") FCFA</h1>
+                    <p class="text-muted">Solde actuel</p>
+                    <hr />
+                    
+                    <div class="mb-2"><strong>N° Compte:</strong> <span class="float-end">@Model.Compte.Numero</span></div>
+                    <div class="mb-2"><strong>Titulaire:</strong> <span class="float-end">@Model.Compte.NomClient</span></div>
+                    <div class="mb-2"><strong>Type:</strong> <span class="float-end">@Model.Compte.Type</span></div>
+                    <div class="mb-2"><strong>Date création:</strong> <span class="float-end">@Model.Compte.DateCreation.ToString("dd/MM/yyyy")</span></div>
+                    <div class="mb-2">
+                        <strong>Statut:</strong> 
+                        <span class="float-end badge bg-warning text-dark">@Model.Compte.Statut</span>
+                    </div>
+                    @if(Model.Compte.DateDeblocage.HasValue) {
+                        <div class="mb-2"><strong>Date déblocage:</strong> <span class="float-end">@Model.Compte.DateDeblocage.Value.ToString("dd/MM/yyyy")</span></div>
+                    }
+
+                    <div class="mt-4 d-grid gap-2">
+                         <button class="btn btn-outline-primary btn-sm" disabled>Modifier</button>
+                        <button class="btn btn-outline-danger btn-sm" disabled>Supprimer</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">Statistiques</div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <li class="mb-2 d-flex justify-content-between">
+                            <span>Total dépôts:</span> <span class="text-success fw-bold">+@Model.TotalDepots.ToString("N0") FCFA</span>
+                        </li>
+                        <li class="mb-2 d-flex justify-content-between">
+                            <span>Total retraits:</span> <span class="text-danger fw-bold">-@Model.TotalRetraits.ToString("N0") FCFA</span>
+                        </li>
+                        <li class="mb-2 d-flex justify-content-between">
+                            <span>Nbr transactions:</span> <span>@Model.NombreTransactions</span>
+                        </li>
+                         <li class="d-flex justify-content-between">
+                            <span>Dernière trans.:</span> <span>@Model.DerniereTransactionDate</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Historique des transactions</h5>
+                    
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                            ▼ Filtrer : @Model.CurrentFilter
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" asp-action="Details" asp-route-id="@Model.Compte.Id" asp-route-filter="Tous">Tous</a></li>
+                            <li><a class="dropdown-item" asp-action="Details" asp-route-id="@Model.Compte.Id" asp-route-filter="Dépôt">Dépôts</a></li>
+                            <li><a class="dropdown-item" asp-action="Details" asp-route-id="@Model.Compte.Id" asp-route-filter="Retrait">Retraits</a></li>
+                        </ul>
+                        <button class="btn btn-sm btn-outline-secondary ms-1">Exporter</button>
+                    </div>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Date</th>
+                                    <th>Type</th>
+                                    <th>Montant</th>
+                                    <th>Solde après</th>
+                                    <th>Description</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.Transactions)
+                                {
+                                    <tr>
+                                        <td>@item.TransactionId</td>
+                                        <td>@item.Date.ToString("dd/MM/yyyy")</td>
+                                        <td>
+                                            @if(item.Type == "Dépôt") {
+                                                <span class="badge bg-success bg-opacity-10 text-success">@item.Type</span>
+                                            } else {
+                                                <span class="badge bg-danger bg-opacity-10 text-danger">@item.Type</span>
+                                            }
+                                        </td>
+                                        <td class="@(item.Type == "Dépôt" ? "text-success" : "text-danger") fw-bold">
+                                            @(item.Type == "Dépôt" ? "+" : "-")@item.Montant.ToString("N0") FCFA
+                                        </td>
+                                        <td>@item.SoldeApres.ToString("N0") FCFA</td>
+                                        <td class="text-muted small">@item.Description</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer bg-white">
+                    <nav>
+                        <ul class="pagination justify-content-center mb-0">
+                            <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                                <a class="page-link" asp-action="Details" asp-route-id="@Model.Compte.Id" asp-route-filter="@Model.CurrentFilter" asp-route-page="@(Model.CurrentPage - 1)">Précédent</a>
+                            </li>
+                            
+                            @for (int i = 1; i <= Model.TotalPages; i++)
+                            {
+                                <li class="page-item @(Model.CurrentPage == i ? "active" : "")">
+                                    <a class="page-link" asp-action="Details" asp-route-id="@Model.Compte.Id" asp-route-filter="@Model.CurrentFilter" asp-route-page="@i">@i</a>
+                                </li>
+                            }
+
+                            <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                                <a class="page-link" asp-action="Details" asp-route-id="@Model.Compte.Id" asp-route-filter="@Model.CurrentFilter" asp-route-page="@(Model.CurrentPage + 1)">Suivant</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
